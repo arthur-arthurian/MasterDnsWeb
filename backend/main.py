@@ -51,7 +51,7 @@ STATIC_INDEX_FILE = STATIC_DIR / "index.html"
 app = FastAPI(
     title="MasterDnsWeb API",
     description="",
-    version="1.0.2"
+    version="1.0.6"
 )
 _cors_env = os.getenv("CORS_ORIGINS", "")
 _cors_origins = [o.strip() for o in _cors_env.split(",") if o.strip()] if _cors_env else [
