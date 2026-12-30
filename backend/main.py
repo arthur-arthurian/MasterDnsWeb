@@ -91,6 +91,29 @@ def resolve_frontend_path(relative_path: str) -> Path:
     return requested_path
 
 
+# Extensions that indicate a static asset (JS, CSS, images, fonts, etc.)
+_STATIC_EXTENSIONS = {
+    ".js", ".css", ".ico", ".png", ".jpg", ".jpeg", ".svg", ".webp", ".gif",
+    ".woff", ".woff2", ".ttf", ".otf", ".eot", ".webmanifest", ".json", ".txt",
+    ".map",
+}
+
+
+def _is_static_asset(relative_path: str) -> bool:
+    """Return True if the path looks like a static asset file."""
+    if not relative_path:
+        return False
+    # Nuxt chunks live under _nuxt/
+    if relative_path.startswith("_nuxt/"):
+        return True
+    # Any file with a known static extension
+    filename = relative_path.split("/")[-1]
+    if "." in filename:
+        ext = "." + filename.split(".")[-1].lower()
+        return ext in _STATIC_EXTENSIONS
+    return False
+
+
 def serve_frontend(relative_path: str = ""):
     if not frontend_bundle_exists():
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Frontend bundle not found")
@@ -99,6 +122,14 @@ def serve_frontend(relative_path: str = ""):
     if requested_path.is_file():
         return FileResponse(requested_path)
 
+    # If the requested path is a static asset (e.g. _nuxt/*.js) and it does not
+    # exist, return 404 instead of falling back to index.html. Otherwise the
+    # browser receives HTML instead of JavaScript and throws
+    # "Failed to fetch dynamically imported module".
+    if _is_static_asset(relative_path):
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Static asset not found")
+
+    # SPA fallback for actual routes
     return FileResponse(STATIC_INDEX_FILE)
 
 
